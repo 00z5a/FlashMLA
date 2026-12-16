@@ -115,11 +115,12 @@ def gen_testcase() -> List[RawTestParam]:
     # scheduling of phase1 (h_q == 64 takes the head64 kernel, which requires the multiple)
     partial_extra_block_cases = [
         RawTestParam(4, 128, 3, 1, 512, True, 128,
-                    extra_s_k=512, extra_topk=100, block_size=64, extra_block_size=64,
+                    extra_s_k=512, extra_topk=extra_topk, block_size=64, extra_block_size=64,
                     d_qk=512,
                     kvcache_layout=kvcache_layout,
                     extra_kvcache_layout=extra_kvcache_layout,
                     check_correctness=True, num_runs=0)
+        for extra_topk in (100, 101)    # 101: rows of extra_indices are not 8-byte aligned
         for kvcache_layout, extra_kvcache_layout in [
             (quant.KVCacheLayout.V41_FP8Sparse, None),
             (quant.KVCacheLayout.V41_FP8Sparse, quant.KVCacheLayout.V41_FP4Sparse),

@@ -636,8 +636,12 @@ KernelTemplate<FWD_MODE, MODEL_TYPE, EXTRA_MODEL_TYPE>::sparse_attn_fwd_kernel_d
                             // `extra_topk` need not be a multiple of B_TOPK, so the last extra block can run past the
                             // end of `extra_indices`; treat those slots as invalid tokens (cur_idx == -1 below).
                             int extra_abs_pos = (block_idx-args.num_orig_kv_blocks)*B_TOPK + lane_idx*2;
-                            if (extra_abs_pos >= params.extra_topk) return make_int2(-1, -1);
-                            return __ldg((int2*)(extra_indices + extra_abs_pos));
+                            // No int2 load here: with an odd `extra_topk` or row stride, rows of
+                            // `extra_indices` are not 8-byte aligned.
+                            return make_int2(
+                                extra_abs_pos   < params.extra_topk ? __ldg(extra_indices + extra_abs_pos)   : -1,
+                                extra_abs_pos+1 < params.extra_topk ? __ldg(extra_indices + extra_abs_pos+1) : -1
+                            );
                         }
                     };
                     auto process_one_block = [&](int block_idx, int2 my_indices, auto is_extra_block_t) {
